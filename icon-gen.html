@@ -1,1 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Icon Generator</title></head>
+<body style="background:#020617;color:#fff;font-family:sans-serif;text-align:center;padding:30px;">
+  <h2>3D Shashka Ikonkalari</h2>
+  <button onclick="makeIcon(192)" style="padding:12px 20px;font-size:16px;margin:8px;">192x192 PNG yuklash</button>
+  <button onclick="makeIcon(512)" style="padding:12px 20px;font-size:16px;margin:8px;">512x512 PNG yuklash</button>
+
+  <script>
+    function makeIcon(size) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = size * 0.06;
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.34, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#020617';
+      ctx.font = `bold ${Math.round(size * 0.22)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('R', size / 2, size / 2 + size * 0.015);
+
+      const a = document.createElement('a');
+      a.download = `icon-${size}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    }
+  </script>
+</body>
+</html>
 
