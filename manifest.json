@@ -1,0 +1,10 @@
+{
+  "name": "RAMZIDDIN — 3D Shashka",
+  "short_name": "Ramziddin 3D",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": []
+}
