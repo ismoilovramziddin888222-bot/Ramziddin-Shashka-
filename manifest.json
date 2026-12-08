@@ -1,6 +1,7 @@
 {
   "name": "RAMZIDDIN — 3D Shashka",
   "short_name": "Ramziddin 3D",
+  "description": "100 bosqichli 3D Shashka o'yini: stavka, qarz tizimi va oflayn PWA rejimi.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -8,3 +9,4 @@
   "theme_color": "#0f172a",
   "icons": []
 }
+
