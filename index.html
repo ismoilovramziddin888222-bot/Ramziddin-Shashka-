@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>RAMZIDDIN — 3D Shashka</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="hud">
+    <div class="top-bar">
+      <div class="brand">RAMZIDDIN 3D</div>
+      <div class="stats">
+        <span>Bosqich: <strong id="level">1</strong>/100</span>
+        <span>Tanga: <strong id="coins">500</strong></span>
+        <span>Qarz: <strong id="debt">0</strong></span>
+        <span>Stavka: <strong id="bet">50</strong></span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="betBtn" type="button">Stavka +50</button>
+      <button id="loanBtn" type="button">Qarz olish (+200)</button>
+      <button id="repayBtn" type="button">Qarz to‘lash (-100)</button>
+      <button id="moveBtn" type="button">Yurish / Bosqich</button>
+    </div>
+
+    <p id="status">Tayyor! 1-bosqich boshlandi.</p>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <script src="./script.js"></script>
+</body>
+</html>
