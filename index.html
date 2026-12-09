@@ -3,35 +3,346 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0f172a" />
-  <title>RAMZIDDIN — 3D Shashka</title>
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./style.css" />
+  <title>Ramziddin Shashka — 2D</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #141821;
+      color: #f3f5f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      gap: 12px;
+    }
+    .hud {
+      width: 100%;
+      max-width: 440px;
+      background: #1f2635;
+      border-radius: 12px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      font-size: 14px;
+    }
+    .hud div {
+      background: #2a3346;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .controls {
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    button {
+      padding: 10px 12px;
+      border: none;
+      border-radius: 8px;
+      background: #2f6fed;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    #status {
+      width: 100%;
+      max-width: 440px;
+      margin: 0;
+      text-align: center;
+      font-size: 14px;
+      color: #9ad1ff;
+    }
+    canvas {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      background: #262b36;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      touch-action: manipulation;
+    }
+  </style>
 </head>
 <body>
-  <div id="hud">
-    <div class="top-bar">
-      <div class="brand">RAMZIDDIN 3D</div>
-      <div class="stats">
-        <span>Bosqich: <strong id="level">1</strong>/100</span>
-        <span>Tanga: <strong id="coins">500</strong></span>
-        <span>Qarz: <strong id="debt">0</strong></span>
-        <span>Stavka: <strong id="bet">50</strong></span>
-      </div>
-    </div>
-
-    <div class="controls">
-      <button id="betBtn" type="button">Stavka +50</button>
-      <button id="loanBtn" type="button">Qarz olish (+200)</button>
-      <button id="repayBtn" type="button">Qarz to‘lash (-100)</button>
-      <button id="moveBtn" type="button">Yurish / Bosqich</button>
-    </div>
-
-    <p id="status">Tayyor! 1-bosqich boshlandi.</p>
+  <div class="hud">
+    <div>Bosqich: <strong id="level">1</strong></div>
+    <div>Tanga: <strong id="coins">500</strong></div>
+    <div>Qarz: <strong id="debt">0</strong></div>
+    <div>Stavka: <strong id="bet">50</strong></div>
   </div>
 
-  <canvas id="gameCanvas"></canvas>
+  <div class="controls">
+    <button id="betBtn" type="button">Stavka +50</button>
+    <button id="loanBtn" type="button">Qarz olish (+200)</button>
+    <button id="repayBtn" type="button">Qarz to‘lash (-100)</button>
+    <button id="moveBtn" type="button">Yurish / Bosqich</button>
+  </div>
 
-  <script src="./script.js"></script>
+  <p id="status">Tayyor! 1-bosqich boshlandi. Ko‘k donani tanlang.</p>
+  <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const state = {
+      level: 1,
+      coins: 500,
+      debt: 0,
+      bet: 50,
+      selected: null,
+      board: []
+    };
+
+    function initBoard() {
+      // 0 = bo'sh, 1 = ko'k (siz), 2 = qizil (raqib)
+      const grid = Array.from({ length: 8 }, () => Array(8).fill(0));
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) grid[r][c] = 2;
+        }
+      }
+      for (let r = 5; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) grid[r][c] = 1;
+        }
+      }
+      state.board = grid;
+      state.selected = null;
+    }
+
+    function updateHud(msg) {
+      document.getElementById("level").textContent = state.level;
+      document.getElementById("coins").textContent = state.coins;
+      document.getElementById("debt").textContent = state.debt;
+      document.getElementById("bet").textContent = state.bet;
+      if (msg) document.getElementById("status").textContent = msg;
+    }
+
+    function getValidMoves(r, c) {
+      const piece = state.board[r][c];
+      if (piece !== 1) return [];
+      const moves = [];
+      const dirs = [[-1, -1], [-1, 1]];
+
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && state.board[nr][nc] === 0) {
+          moves.push({ r: nr, c: nc, capture: null });
+        }
+        const jr = r + dr * 2;
+        const jc = c + dc * 2;
+        if (
+          jr >= 0 && jr < 8 && jc >= 0 && jc < 8 &&
+          state.board[nr]?.[nc] === 2 &&
+          state.board[jr][jc] === 0
+        ) {
+          moves.push({ r: jr, c: jc, capture: { r: nr, c: nc } });
+        }
+      }
+      return moves;
+    }
+
+    function aiMove() {
+      const candidates = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (state.board[r][c] === 2) {
+            for (const [dr, dc] of [[1, -1], [1, 1]]) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && state.board[nr][nc] === 0) {
+                candidates.push({ fr: r, fc: c, tr: nr, tc: nc });
+              }
+            }
+          }
+        }
+      }
+      if (!candidates.length) return;
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      state.board[pick.tr][pick.tc] = 2;
+      state.board[pick.fr][pick.fc] = 0;
+    }
+
+    function checkRoundEnd() {
+      let blue = 0;
+      let red = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (state.board[r][c] === 1) blue++;
+          if (state.board[r][c] === 2) red++;
+        }
+      }
+      if (red === 0) {
+        state.coins += state.bet * 2;
+        state.level += 1;
+        initBoard();
+        updateHud(`Tabriklaymiz! ${state.bet * 2} tanga yutdingiz, ${state.level}-bosqich boshlandi.`);
+        return true;
+      }
+      if (blue === 0) {
+        state.coins = Math.max(0, state.coins - state.bet);
+        initBoard();
+        updateHud(`Raqib yutdi. Stavka (${state.bet}) yechildi, qaytadan boshlandi.`);
+        return true;
+      }
+      return false;
+    }
+
+    function draw() {
+      const size = canvas.width / 8;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const validMoves = state.selected
+        ? getValidMoves(state.selected.r, state.selected.c)
+        : [];
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isDark = (r + c) % 2 === 1;
+          ctx.fillStyle = isDark ? "#384152" : "#e7dec8";
+          ctx.fillRect(c * size, r * size, size, size);
+
+          const isMoveTarget = validMoves.some((m) => m.r === r && m.c === c);
+          if (isMoveTarget) {
+            ctx.fillStyle = "rgba(46, 204, 113, 0.55)";
+            ctx.fillRect(c * size, r * size, size, size);
+          }
+
+          if (state.selected && state.selected.r === r && state.selected.c === c) {
+            ctx.strokeStyle = "#ffd166";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(c * size + 2, r * size + 2, size - 4, size - 4);
+          }
+
+          const piece = state.board[r][c];
+          if (piece === 1 || piece === 2) {
+            ctx.beginPath();
+            ctx.arc(
+              c * size + size / 2,
+              r * size + size / 2,
+              size * 0.34,
+              0,
+              Math.PI * 2
+            );
+            ctx.fillStyle = piece === 1 ? "#3b82f6" : "#ef4444";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    canvas.addEventListener("click", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const x = (e.clientX - rect.left) * scaleX;
+      const y = (e.clientY - rect.top) * scaleY;
+
+      const size = canvas.width / 8;
+      const c = Math.floor(x / size);
+      const r = Math.floor(y / size);
+      if (r < 0 || r >= 8 || c < 0 || c >= 8) return;
+
+      if (state.selected) {
+        const moves = getValidMoves(state.selected.r, state.selected.c);
+        const chosen = moves.find((m) => m.r === r && m.c === c);
+        if (chosen) {
+          state.board[r][c] = 1;
+          state.board[state.selected.r][state.selected.c] = 0;
+          if (chosen.capture) {
+            state.board[chosen.capture.r][chosen.capture.c] = 0;
+            state.coins += 25;
+          }
+          state.selected = null;
+          draw();
+          if (!checkRoundEnd()) {
+            aiMove();
+            checkRoundEnd();
+            updateHud("Yurish bajarildi. Raqib ham yurdi.");
+          }
+          draw();
+          return;
+        }
+      }
+
+      if (state.board[r][c] === 1) {
+        state.selected = { r, c };
+        updateHud("Yashil katakni tanlab yuring.");
+      } else {
+        state.selected = null;
+      }
+      draw();
+    });
+
+    document.getElementById("betBtn").addEventListener("click", () => {
+      if (state.coins >= state.bet + 50) {
+        state.bet += 50;
+        updateHud(`Stavka ${state.bet} ga oshirildi.`);
+      } else {
+        state.bet = 50;
+        updateHud("Tangalar yetarli emas, stavka 50 ga qaytarildi.");
+      }
+    });
+
+    document.getElementById("loanBtn").addEventListener("click", () => {
+      state.coins += 200;
+      state.debt += 200;
+      updateHud("+200 tanga qarz olindi.");
+    });
+
+    document.getElementById("repayBtn").addEventListener("click", () => {
+      const pay = Math.min(100, state.debt, state.coins);
+      if (pay > 0) {
+        state.coins -= pay;
+        state.debt -= pay;
+        updateHud(`${pay} tanga qarz qaytarildi.`);
+      } else {
+        updateHud("Qaytarish uchun qarz yoki tanga yetarli emas.");
+      }
+    });
+
+    document.getElementById("moveBtn").addEventListener("click", () => {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (state.board[r][c] === 1) {
+            const moves = getValidMoves(r, c);
+            if (moves.length) {
+              const m = moves[0];
+              state.board[m.r][m.c] = 1;
+              state.board[r][c] = 0;
+              if (m.capture) {
+                state.board[m.capture.r][m.capture.c] = 0;
+                state.coins += 25;
+              }
+              state.selected = null;
+              if (!checkRoundEnd()) {
+                aiMove();
+                checkRoundEnd();
+                updateHud("Tezkor yurish va bosqich tekshiruvi bajarildi.");
+              }
+              draw();
+              return;
+            }
+          }
+        }
+      }
+      updateHud("Mavjud yurish topilmadi.");
+    });
+
+    initBoard();
+    updateHud();
+    draw();
+  </script>
 </body>
 </html>
